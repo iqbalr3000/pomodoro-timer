@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fokus — Pomodoro Timer</title>
+  <style>
+    :root {
+      --bg: #14120f;
+      --surface: #1f1c18;
+      --text: #f4efe8;
+      --muted: #a8a096;
+      --accent: #ff8a3d;
+      --track: #2e2a25;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    main {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 32px;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .modes {
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      width: 100%;
+    }
+
+    .mode {
+      flex: 1;
+      min-height: 44px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background-color 200ms, color 200ms;
+    }
+
+    .mode:hover { color: var(--text); }
+
+    .mode[aria-pressed="true"] {
+      background: var(--track);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .dial {
+      position: relative;
+      width: min(280px, 80vw);
+      aspect-ratio: 1;
+    }
+
+    .dial svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .dial circle {
+      fill: none;
+      stroke-width: 6;
+    }
+
+    .dial .track { stroke: var(--track); }
+
+    .dial .progress {
+      stroke: var(--accent);
+      stroke-linecap: round;
+      transition: stroke-dashoffset 1s linear;
+    }
+
+    .readout {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .time {
+      font-size: 64px;
+      font-weight: 300;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+
+    .status {
+      margin-top: 8px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .btn {
+      min-height: 52px;
+      border-radius: var(--radius);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 150ms, opacity 150ms;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      flex: 1;
+      border: none;
+      background: var(--accent);
+      color: #1a1008;
+    }
+
+    .btn-primary:hover { opacity: 0.9; }
+
+    .btn-ghost {
+      padding: 0 20px;
+      border: 1px solid #5a534b;
+      background: transparent;
+      color: var(--text);
+    }
+
+    .btn-ghost:hover { background: var(--surface); }
+
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .sessions {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .dots {
+      display: flex;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1.5px solid #5a534b;
+    }
+
+    .dot.done {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .hint {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    kbd {
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--surface);
+      font-family: inherit;
+      font-size: 12px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Fokus</h1>
+
+    <div class="modes" role="group" aria-label="Mode timer">
+      <button class="mode" data-mode="focus" aria-pressed="true">Fokus</button>
+      <button class="mode" data-mode="short" aria-pressed="false">Istirahat</button>
+      <button class="mode" data-mode="long" aria-pressed="false">Istirahat panjang</button>
+    </div>
+
+    <div class="dial">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="track" cx="60" cy="60" r="54" />
+        <circle class="progress" cx="60" cy="60" r="54" />
+      </svg>
+      <div class="readout">
+        <div class="time" role="timer" aria-live="off">25:00</div>
+        <div class="status" aria-live="polite">Siap mulai</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-primary" id="toggle">Mulai</button>
+      <button class="btn btn-ghost" id="reset">Reset</button>
+    </div>
+
+    <div class="sessions">
+      <div class="dots" aria-hidden="true"></div>
+      <span id="session-label">0 dari 4 sesi fokus</span>
+    </div>
+
+    <p class="hint"><kbd>Spasi</kbd> mulai/jeda · <kbd>R</kbd> reset</p>
+  </main>
+
+  <script>
+    const DURATIONS = { focus: 25 * 60, short: 5 * 60, long: 15 * 60 };
+    const LABELS = { focus: "Fokus", short: "Istirahat", long: "Istirahat panjang" };
+    const SESSIONS_PER_CYCLE = 4;
+    const CIRCUMFERENCE = 2 * Math.PI * 54;
+
+    const timeEl = document.querySelector(".time");
+    const statusEl = document.querySelector(".status");
+    const progressEl = document.querySelector(".progress");
+    const toggleBtn = document.getElementById("toggle");
+    const resetBtn = document.getElementById("reset");
+    const modeBtns = document.querySelectorAll(".mode");
+    const dotsEl = document.querySelector(".dots");
+    const sessionLabel = document.getElementById("session-label");
+
+    const state = {
+      mode: "focus",
+      remaining: DURATIONS.focus,
+      endsAt: null,
+      intervalId: null,
+      completedFocus: 0,
+    };
+
+    progressEl.style.strokeDasharray = CIRCUMFERENCE;
+
+    function formatTime(seconds) {
+      const m = String(Math.floor(seconds / 60)).padStart(2, "0");
+      const s = String(seconds % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function render() {
+      const time = formatTime(state.remaining);
+      const ratio = state.remaining / DURATIONS[state.mode];
+
+      timeEl.textContent = time;
+      progressEl.style.strokeDashoffset = CIRCUMFERENCE * (1 - ratio);
+      document.title = state.intervalId ? `${time} · ${LABELS[state.mode]}` : "Fokus — Pomodoro Timer";
+      toggleBtn.textContent = state.intervalId ? "Jeda" : state.remaining < DURATIONS[state.mode] ? "Lanjut" : "Mulai";
+
+      modeBtns.forEach((btn) => {
+        btn.setAttribute("aria-pressed", String(btn.dataset.mode === state.mode));
+      });
+
+      const filled = state.completedFocus % SESSIONS_PER_CYCLE;
+      dotsEl.innerHTML = Array.from({ length: SESSIONS_PER_CYCLE }, (_, i) =>
+        `<span class="dot${i < filled ? " done" : ""}"></span>`
+      ).join("");
+      sessionLabel.textContent = `${filled} dari ${SESSIONS_PER_CYCLE} sesi fokus · total ${state.completedFocus}`;
+    }
+
+    function tick() {
+      state.remaining = Math.max(0, Math.round((state.endsAt - Date.now()) / 1000));
+      render();
+
+      if (state.remaining === 0) finish();
+    }
+
+    function start() {
+      state.endsAt = Date.now() + state.remaining * 1000;
+      state.intervalId = setInterval(tick, 250);
+      statusEl.textContent = state.mode === "focus" ? "Sedang fokus" : "Santai dulu";
+      render();
+    }
+
+    function pause() {
+      clearInterval(state.intervalId);
+      state.intervalId = null;
+      statusEl.textContent = "Dijeda";
+      render();
+    }
+
+    function setMode(mode) {
+      clearInterval(state.intervalId);
+      state.intervalId = null;
+      state.mode = mode;
+      state.remaining = DURATIONS[mode];
+      statusEl.textContent = "Siap mulai";
+      render();
+    }
+
+    function nextMode() {
+      if (state.mode !== "focus") return "focus";
+
+      return state.completedFocus % SESSIONS_PER_CYCLE === 0 ? "long" : "short";
+    }
+
+    function finish() {
+      if (state.mode === "focus") state.completedFocus += 1;
+
+      const finishedLabel = LABELS[state.mode];
+      chime();
+      setMode(nextMode());
+      statusEl.textContent = `${finishedLabel} selesai. Lanjut ${LABELS[state.mode].toLowerCase()}?`;
+    }
+
+    function chime() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+
+      const ctx = new AudioCtx();
+      [660, 880].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const startAt = ctx.currentTime + i * 0.25;
+
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.2, startAt);
+        gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.6);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(startAt);
+        osc.stop(startAt + 0.6);
+      });
+    }
+
+    function toggle() {
+      state.intervalId ? pause() : start();
+    }
+
+    toggleBtn.addEventListener("click", toggle);
+    resetBtn.addEventListener("click", () => setMode(state.mode));
+    modeBtns.forEach((btn) => btn.addEventListener("click", () => setMode(btn.dataset.mode)));
+
+    document.addEventListener("keydown", (event) => {
+      if (event.target.closest("button")) return;
+
+      if (event.code === "Space") {
+        event.preventDefault();
+        toggle();
+      }
+      if (event.key === "r" || event.key === "R") setMode(state.mode);
+    });
+
+    render();
+  </script>
+</body>
+</html>
